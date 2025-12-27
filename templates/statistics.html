@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>📊 Statistiques & Analyses</h2>
+  <p style="color: #6b7280; margin-bottom: 30px;">Vue d'ensemble des détections et tendances de sécurité email</p>
+
+  <!-- Summary Cards -->
+  <div class="stats-summary">
+    <div class="summary-card phishing">
+      <div class="summary-icon">🎣</div>
+      <div class="summary-content">
+        <div class="summary-label">Phishing Détecté</div>
+        <div class="summary-value" id="totalPhishing">0</div>
+      </div>
+    </div>
+    <div class="summary-card malware">
+      <div class="summary-icon">🦠</div>
+      <div class="summary-content">
+        <div class="summary-label">Malware Détecté</div>
+        <div class="summary-value" id="totalMalware">0</div>
+      </div>
+    </div>
+    <div class="summary-card spam">
+      <div class="summary-icon">📧</div>
+      <div class="summary-content">
+        <div class="summary-label">Spam Détecté</div>
+        <div class="summary-value" id="totalSpam">0</div>
+      </div>
+    </div>
+    <div class="summary-card legitimate">
+      <div class="summary-icon">✅</div>
+      <div class="summary-content">
+        <div class="summary-label">Légitimes</div>
+        <div class="summary-value" id="totalLegitimate">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Grid -->
+  <div class="charts">
+    <div class="chartbox">
+      <h3>📈 Tendance phishing (30 jours)</h3>
+      <canvas id="trendChart"></canvas>
+    </div>
+    <div class="chartbox">
+      <h3>🌐 Top domaines attaquants</h3>
+      <canvas id="domainsChart"></canvas>
+    </div>
+    <div class="chartbox">
+      <h3>🔗 Top URLs malveillantes</h3>
+      <canvas id="urlsChart"></canvas>
+    </div>
+    <div class="chartbox">
+      <h3>📅 Taux de détection par semaine</h3>
+      <canvas id="weeklyChart"></canvas>
+    </div>
+  </div>
+
+  <div style="margin-top: 30px; display: flex; gap: 10px;">
+    <a class="btn secondary" href="{{ url_for('index') }}">Retour à l'analyse</a>
+    <a class="btn secondary" href="{{ url_for('history') }}">Voir l'historique</a>
+  </div>
+</div>
+
+{% endblock %}

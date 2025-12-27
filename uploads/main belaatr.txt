@@ -1,0 +1,100 @@
+
+
+⸻
+✅ STRUCTURE GLOBALE
+	1.	Package
+
+package com.example.monapplicationfinal;
+
+
+	2.	Imports
+	•	Gèrent les capteurs, l’interface utilisateur, les permissions, les listes, les dates, etc.
+	3.	Déclaration de la classe principale
+
+public class MainActivity extends Activity implements SensorEventListener
+
+
+
+⸻
+
+🔢 VARIABLES
+	4.	SensorManager → Gère tous les capteurs
+	5.	Sensor (stepSensor) → Capteur de pas
+	6.	boolean isCounting → Active ou non le comptage
+	7.	int stepCount → Nombre de pas pendant la session
+	8.	int PERMISSION_ACTIVITY_RECOGNITION → Code de permission
+	9.	TextView stepCountText → Affiche le nombre de pas
+	10.	ListView stepHistoryList → Liste de l’historique
+	11.	ArrayList<String> stepHistory → Données de l’historique
+	12.	ArrayAdapter<String> historyAdapter → Pour afficher la liste
+	13.	float initialStepValue → Valeur initiale du capteur
+
+⸻
+
+🚀 MÉTHODE onCreate()
+	14.	setContentView(...) → Charge l’interface
+	15.	checkActivityRecognitionPermission() → Demande la permission
+	16.	findViewById(...) → Récupère les éléments du layout
+	17.	sensorManager et stepSensor → Initialise le capteur
+	18.	stepHistory + historyAdapter → Initialise l’historique
+	19.	startButton.setOnClickListener(...) → Commence le comptage
+	20.	stopButton.setOnClickListener(...) → Stoppe le comptage et sauvegarde
+	21.	loadStepHistory() → Charge les pas précédents
+
+⸻
+
+🔁 CYCLE DE VIE
+	22.	onResume() → Enregistre l’écoute du capteur
+	23.	onPause() → Stoppe l’écoute pour économiser la batterie
+
+⸻
+
+👣 GESTION DU CAPTEUR
+	24.	onSensorChanged()
+
+	•	Vérifie si isCounting est true
+	•	Récupère la valeur totalSteps
+	•	Calcule les pas faits dans la session
+	•	Affiche dans stepCountText
+
+⸻
+
+🔐 UTILISATEUR CONNECTÉ
+	25.	getLoggedInUserId()
+
+	•	Récupère l’ID de l’utilisateur depuis les SharedPreferences
+
+⸻
+
+🔒 PERMISSIONS
+	26.	checkActivityRecognitionPermission()
+
+	•	Demande la permission ACTIVITY_RECOGNITION si nécessaire
+
+	27.	onRequestPermissionsResult(...)
+
+	•	Affiche un Toast si refusée
+
+⸻
+
+📜 HISTORIQUE DES PAS
+	28.	loadStepHistory()
+
+	•	Utilise StepDatabaseHelper
+	•	Récupère les données de l’utilisateur connecté
+	•	Ajoute les lignes dans stepHistory
+	•	Met à jour l’affichage
+
+⸻
+
+💾 ENREGISTREMENT DES PAS
+	29.	saveStepData()
+
+	•	Récupère la date du jour
+	•	Récupère l’ID utilisateur
+	•	Insère les pas dans la base de données
+	•	Recharge l’historique
+	•	Affiche un Toast
+
+⸻
+

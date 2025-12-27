@@ -1,0 +1,7 @@
+🧠 BUT DE L’APPLICATION
+
+Une application Android qui :
+	•	Utilise le capteur TYPE_STEP_COUNTER pour suivre les pas
+	•	Enregistre les pas dans une base de données locale
+	•	Affiche l’historique des pas dans une liste
+	•	Gère la permission spéciale d’Android 10+ pour accéder à ces capteurs

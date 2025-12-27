@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Historique des Analyses</h2>
+
+  {% if rows|length == 0 %}
+    <p style="padding: 20px; text-align: center; color: #6b7280;">
+      Aucune analyse enregistrée. Retournez à la page <a href="{{ url_for('index') }}">Analyse</a> pour commencer.
+    </p>
+  {% else %}
+  <div style="overflow-x: auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date</th>
+          <th>Classification</th>
+          <th>Confiance</th>
+          <th>De (Email)</th>
+          <th>Domaine</th>
+          <th>Sujet</th>
+          <th>URLs</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr id="row-{{ r['id'] }}" class="clickable-row" data-analysis-id="{{ r['id'] }}">
+          <td>{{ r["id"] }}</td>
+          <td>{{ r["created_at"][:19] }}</td>
+          <td>
+            <span class="badge {{ r['classification'].lower() }}">
+              {{ r["classification"] }}
+            </span>
+          </td>
+          <td><b>{{ "%.2f"|format(r["confidence"]) }}%</b></td>
+          <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis;">
+            {{ r["from_email"] or "—" }}
+          </td>
+          <td>{{ r["from_domain"] or "—" }}</td>
+          <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis;">
+            {{ r["subject"] or "—" }}
+          </td>
+          <td>{{ r["url_count"] }}</td>
+          <td>
+            <!-- Fixed delete button to work properly with modal -->
+            <button 
+              class="btn-delete" 
+              data-id="{{ r['id'] }}"
+              title="Supprimer cette analyse"
+            >
+              🗑️
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top: 20px; padding: 12px; background: #f0f9ff; border-radius: 10px;">
+    <b>Total:</b> {{ rows|length }} analyses enregistrées
+  </div>
+  {% endif %}
+  
+  <div style="margin-top: 20px;">
+    <a class="btn secondary" href="{{ url_for('index') }}">Retour à l'analyse</a>
+  </div>
+</div>
+
+<div id="detailModal" class="modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Détails de l'Analyse</h2>
+      <span class="modal-close">&times;</span>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <!-- Content will be loaded here -->
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('click', function(e) {
+    let deleteButton = null;
+    
+    if (e.target.classList.contains('btn-delete')) {
+      deleteButton = e.target;
+    } else if (e.target.parentElement && e.target.parentElement.classList.contains('btn-delete')) {
+      deleteButton = e.target.parentElement;
+    }
+    
+    if (deleteButton) {
+      e.stopPropagation();
+      e.preventDefault();
+      const id = deleteButton.getAttribute('data-id');
+      deleteAnalysis(id);
+      return;
+    }
+  });
+
+  const rows = document.querySelectorAll('.clickable-row');
+  rows.forEach(function(row) {
+    row.addEventListener('click', function(e) {
+      if (e.target.classList.contains('btn-delete') || 
+          (e.target.parentElement && e.target.parentElement.classList.contains('btn-delete'))) {
+        return;
+      }
+      const analysisId = this.getAttribute('data-analysis-id');
+      showAnalysisDetails(analysisId);
+    });
+  });
+
+  const modal = document.getElementById('detailModal');
+  const closeBtn = document.querySelector('.modal-close');
+  
+  closeBtn.addEventListener('click', function() {
+    modal.style.display = 'none';
+  });
+  
+  window.addEventListener('click', function(e) {
+    if (e.target === modal) {
+      modal.style.display = 'none';
+    }
+  });
+});
+
+async function showAnalysisDetails(id) {
+  const modal = document.getElementById('detailModal');
+  const modalBody = document.getElementById('modalBody');
+  
+  modalBody.innerHTML = '<div class="loading">Chargement...</div>';
+  modal.style.display = 'flex';
+  
+  try {
+    const response = await fetch('/api/analysis/' + id);
+    const data = await response.json();
+    
+    if (data.ok) {
+      const analysis = data.analysis;
+      const risks = JSON.parse(analysis.risks_json || '{}');
+      const urls = JSON.parse(analysis.urls_json || '[]');
+      
+      modalBody.innerHTML = `
+        <div class="detail-section">
+          <h3>Informations Générales</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Date d'analyse</span>
+              <span class="detail-value">${analysis.created_at}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Classification</span>
+              <span class="badge ${analysis.classification.toLowerCase()}">${analysis.classification}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Score de confiance</span>
+              <span class="detail-value"><strong>${analysis.confidence.toFixed(2)}%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>Email</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">De (Email)</span>
+              <span class="detail-value">${analysis.from_email || '—'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Domaine</span>
+              <span class="detail-value">${analysis.from_domain || '—'}</span>
+            </div>
+            <div class="detail-item full-width">
+              <span class="detail-label">Sujet</span>
+              <span class="detail-value">${analysis.subject || '—'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>Protocoles de Sécurité</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">SPF</span>
+              <span class="protocol-badge ${risks.spf_validation || 'UNKNOWN'}">${risks.spf_validation || 'UNKNOWN'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">DKIM</span>
+              <span class="protocol-badge ${risks.dkim_validation || 'UNKNOWN'}">${risks.dkim_validation || 'UNKNOWN'}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">DMARC</span>
+              <span class="protocol-badge ${risks.dmarc_validation || 'UNKNOWN'}">${risks.dmarc_validation || 'UNKNOWN'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>Risques Détectés</h3>
+          <ul class="risk-list">
+            <li><span>Domaine usurpé:</span> <strong>${risks.spoofed_domain ? 'OUI' : 'NON'}</strong></li>
+            <li><span>URLs suspectes:</span> <strong>${risks.url_count || 0}</strong></li>
+            <li><span>Score mots suspects:</span> <strong>${risks.suspicious_score || 0}</strong></li>
+            <li><span>Urgence détectée:</span> <strong>${risks.urgency_detected ? 'OUI' : 'NON'}</strong></li>
+            <li><span>Demande credentials:</span> <strong>${risks.credentials_request ? 'OUI' : 'NON'}</strong></li>
+            <li><span>Indice malware:</span> <strong>${risks.malware_hint ? 'OUI' : 'NON'}</strong></li>
+            <li><span>Indice spam:</span> <strong>${risks.spam_hint ? 'OUI' : 'NON'}</strong></li>
+          </ul>
+        </div>
+
+        ${urls.length > 0 ? `
+        <div class="detail-section">
+          <h3>URLs Détectées (${urls.length})</h3>
+          <ul class="url-list">
+            ${urls.map(url => '<li>' + url + '</li>').join('')}
+          </ul>
+        </div>
+        ` : ''}
+
+        ${analysis.raw_preview ? `
+        <div class="detail-section">
+          <h3>Aperçu du Contenu</h3>
+          <pre class="preview-box">${analysis.raw_preview}</pre>
+        </div>
+        ` : ''}
+      `;
+    } else {
+      modalBody.innerHTML = '<div class="error">Erreur: ' + data.error + '</div>';
+    }
+  } catch (error) {
+    console.error('Erreur lors du chargement des détails:', error);
+    modalBody.innerHTML = '<div class="error">Erreur de connexion</div>';
+  }
+}
+
+async function deleteAnalysis(id) {
+  if (!confirm('Êtes-vous sûr de vouloir supprimer cette analyse ?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch('/api/delete/' + id, {
+      method: 'POST'
+    });
+
+    const data = await response.json();
+
+    if (data.ok) {
+      const row = document.getElementById('row-' + id);
+      if (row) {
+        row.style.transition = 'opacity 0.3s ease';
+        row.style.opacity = '0';
+        setTimeout(function() {
+          row.remove();
+          
+          const tbody = document.querySelector('tbody');
+          if (tbody && tbody.children.length === 0) {
+            location.reload();
+          }
+        }, 300);
+      }
+      
+      alert('✅ Analyse supprimée avec succès');
+    } else {
+      alert('❌ Erreur: ' + data.error);
+    }
+  } catch (error) {
+    console.error('Erreur lors de la suppression:', error);
+    alert('❌ Erreur de connexion');
+  }
+}
+</script>
+{% endblock %}

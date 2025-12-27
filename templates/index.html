@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section class="grid">
+  <div class="card">
+    <h2>1) Upload Email / Texte</h2>
+
+    <div class="tabs">
+      <button class="tabbtn active" data-tab="tab-text">Texte</button>
+      <button class="tabbtn" data-tab="tab-file">Fichier .eml</button>
+    </div>
+
+    <div id="tab-text" class="tab active">
+      <textarea id="rawText" placeholder="Colle ici un email brut (headers+body) ou juste le texte..."></textarea>
+      <button id="analyzeTextBtn" class="btn">Analyser</button>
+    </div>
+
+    <div id="tab-file" class="tab">
+      <input id="fileInput" type="file" accept=".eml,.txt">
+      <button id="analyzeFileBtn" class="btn">Analyser fichier</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>2) Analyse en temps réel</h2>
+    <div class="result">
+      <div class="badge" id="badgeClass">—</div>
+      <div class="score">
+        <div>Score confiance</div>
+        <div class="big" id="confidence">—%</div>
+      </div>
+    </div>
+
+    <h3>Détail</h3>
+    <div class="kv">
+      <div><b>From:</b> <span id="fromEmail">—</span></div>
+      <div><b>Subject:</b> <span id="subject">—</span></div>
+      <div><b>Domaine:</b> <span id="fromDomain">—</span></div>
+    </div>
+
+    <!-- Added all 4 indices (phishing, legitimate, malware, spam) -->
+    <h3>Indices de classification</h3>
+    <div class="indices-grid">
+      <div class="indice-card phishing-card">
+        <div class="indice-icon">🎣</div>
+        <div class="indice-label">Indice Phishing</div>
+        <div class="indice-value" id="indicePhishing">0%</div>
+      </div>
+      <div class="indice-card legitimate-card">
+        <div class="indice-icon">✅</div>
+        <div class="indice-label">Indice Légitime</div>
+        <div class="indice-value" id="indiceLegitimate">0%</div>
+      </div>
+      <div class="indice-card malware-card">
+        <div class="indice-icon">🦠</div>
+        <div class="indice-label">Indice Malware</div>
+        <div class="indice-value" id="indiceMalware">0%</div>
+      </div>
+      <div class="indice-card spam-card">
+        <div class="indice-icon">📧</div>
+        <div class="indice-label">Indice Spam</div>
+        <div class="indice-value" id="indiceSpam">0%</div>
+      </div>
+    </div>
+
+    <!-- Added protocol selection dropdowns for user control -->
+    <h3>Protocoles de sécurité email</h3>
+    <div class="protocols-grid">
+      <div class="protocol-item">
+        <label for="spfSelect">SPF:</label>
+        <select id="spfSelect" class="protocol-select">
+          <option value="UNKNOWN">UNKNOWN</option>
+          <option value="PASS">✓ PASS</option>
+          <option value="FAIL">✗ FAIL</option>
+          <option value="SOFTFAIL">~ SOFTFAIL</option>
+          <option value="NEUTRAL">- NEUTRAL</option>
+        </select>
+      </div>
+      <div class="protocol-item">
+        <label for="dkimSelect">DKIM:</label>
+        <select id="dkimSelect" class="protocol-select">
+          <option value="UNKNOWN">UNKNOWN</option>
+          <option value="PASS">✓ PASS</option>
+          <option value="FAIL">✗ FAIL</option>
+          <option value="NEUTRAL">- NEUTRAL</option>
+        </select>
+      </div>
+      <div class="protocol-item">
+        <label for="dmarcSelect">DMARC:</label>
+        <select id="dmarcSelect" class="protocol-select">
+          <option value="UNKNOWN">UNKNOWN</option>
+          <option value="PASS">✓ PASS</option>
+          <option value="FAIL">✗ FAIL</option>
+          <option value="NONE">∅ NONE</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>Risques détectés</h3>
+    <ul id="risksList" class="risks"></ul>
+
+    <h3>URLs détectées</h3>
+    <ul id="urlsList" class="urls"></ul>
+  </div>
+</section>
+
+<section class="card">
+  <h2>3) Rapport détaillé</h2>
+  <div id="reportSection" style="padding: 20px; background: #f9fafb; border-radius: 8px; min-height: 100px;">
+    <p style="color: #6b7280; text-align: center;">Le rapport détaillé s'affichera après l'analyse d'un email</p>
+  </div>
+</section>
+
+{% endblock %}

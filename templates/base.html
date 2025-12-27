@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Phish Dashboard - Analyse de Sécurité Email</title>
+  <!-- Added timestamp to force CSS reload -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ range(1, 10000) | random }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛡️ Phish Dashboard</div>
+    <nav>
+      <a href="{{ url_for('index') }}">Analyse</a>
+      <a href="{{ url_for('history') }}">Historique</a>
+      <a href="{{ url_for('statistics') }}">Statistiques</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Added timestamp to force JS reload -->
+  <script src="{{ url_for('static', filename='app.js') }}?v={{ range(1, 10000) | random }}"></script>
+</body>
+</html>

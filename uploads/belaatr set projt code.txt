@@ -1,0 +1,238 @@
+
+
+✅ Fichier : StepDatabaseHelper.java
+
+Gère les opérations de base de données liées aux pas (Step) dans une application Android.
+
+⸻
+
+1. Importations
+
+package com.example.monapplicationfinal;
+
+import android.database.Cursor;
+import android.database.sqlite.SQLiteOpenHelper;
+import android.database.sqlite.SQLiteDatabase;
+import android.content.ContentValues;
+import android.content.Context;
+
+import java.util.ArrayList;
+import java.util.List;
+
+	•	Ce que ça fait :
+	•	Importe les classes nécessaires pour :
+	•	manipuler SQLite (SQLiteDatabase, SQLiteOpenHelper)
+	•	passer des valeurs (ContentValues)
+	•	utiliser les curseurs (Cursor)
+	•	créer des listes (ArrayList, List)
+
+⸻
+
+2. Déclaration de la classe
+
+public class StepDatabaseHelper extends SQLiteOpenHelper {
+
+	•	Ce que ça fait :
+	•	Crée une classe StepDatabaseHelper qui hérite de SQLiteOpenHelper pour gérer les bases SQLite.
+
+⸻
+
+3. Déclaration des constantes
+
+private static final String DATABASE_NAME = "step_database.db";
+private static final int DATABASE_VERSION = 1;
+
+private static final String TABLE_NAME = "Step";
+private static final String COL_ID = "id";
+private static final String COL_DATE = "date";
+private static final String COL_COUNT = "count";
+private static final String COL_SYNCED = "synced";
+private static final String COL_USER_ID = "userId";
+
+	•	Ce que ça fait :
+	•	Définit le nom de la base, sa version, le nom de la table et les noms de colonnes.
+
+⸻
+
+4. Constructeur
+
+public StepDatabaseHelper(Context context) {
+    super(context, DATABASE_NAME, null, DATABASE_VERSION);
+}
+
+	•	Ce que ça fait :
+	•	Appelle le constructeur de la classe mère (SQLiteOpenHelper) pour initialiser la base.
+
+⸻
+
+5. Création de la table
+
+@Override
+public void onCreate(SQLiteDatabase db) {
+    String createTable = "CREATE TABLE " + TABLE_NAME + " (" +
+            COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+            COL_DATE + " TEXT, " +
+            COL_COUNT + " INTEGER, " +
+            COL_SYNCED + " INTEGER, " +
+            COL_USER_ID + " INTEGER)";
+    db.execSQL(createTable);
+}
+
+	•	Ce que ça fait :
+	•	Crée la table Step avec les colonnes :
+	•	id : identifiant auto-incrémenté
+	•	date : la date du pas
+	•	count : nombre de pas
+	•	synced : si l’entrée est synchronisée ou non
+	•	userId : identifiant de l’utilisateur
+
+⸻
+
+6. Mise à jour de la base
+
+@Override
+public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+    db.execSQL("DROP TABLE IF EXISTS " + TABLE_NAME);
+    onCreate(db);
+}
+
+	•	Ce que ça fait :
+	•	Supprime et recrée la table si la version de la base change.
+
+⸻
+
+7. Insertion ou mise à jour des pas
+
+public void insertStep(String date, int count, boolean synced, int userId) {
+    SQLiteDatabase db = this.getWritableDatabase();
+    Step existing = getStepByDate(date, userId);
+
+    ContentValues values = new ContentValues();
+    values.put(COL_DATE, date);
+    values.put(COL_COUNT, count);
+    values.put(COL_SYNCED, synced ? 1 : 0);
+    values.put(COL_USER_ID, userId);
+
+    if (existing != null) {
+        db.execSQL("UPDATE " + TABLE_NAME + " SET " + COL_COUNT + " = " + COL_COUNT + " + ?, " +
+                COL_SYNCED + " = ? WHERE " + COL_DATE + " = ? AND " + COL_USER_ID + " = ?",
+                new Object[]{count, synced ? 1 : 0, date, userId});
+    } else {
+        db.insert(TABLE_NAME, null, values);
+    }
+}
+
+	•	Ce que ça fait :
+	•	Si une ligne pour cette date et ce user existe → incrémente count
+	•	Sinon → insère une nouvelle ligne avec date, count, synced, userId
+
+⸻
+
+8. Récupération d’une entrée spécifique
+
+public Step getStepByDate(String date, int userId) {
+    SQLiteDatabase db = this.getReadableDatabase();
+    Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_NAME + " WHERE " +
+            COL_DATE + " = ? AND " + COL_USER_ID + " = ? LIMIT 1", new String[]{date, String.valueOf(userId)});
+
+    if (cursor != null && cursor.moveToFirst()) {
+        Step step = new Step(
+                cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
+                cursor.getString(cursor.getColumnIndexOrThrow(COL_DATE)),
+                cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
+                cursor.getInt(cursor.getColumnIndexOrThrow(COL_SYNCED)) == 1,
+                cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_ID))
+        );
+        cursor.close();
+        return step;
+    }
+    return null;
+}
+
+	•	Ce que ça fait :
+	•	Cherche une ligne correspondant à une date et un userId.
+	•	Si trouvée, retourne un objet Step.
+
+⸻
+
+9. Récupération des pas non synchronisés
+
+public List<Step> getUnsyncedSteps() {
+    List<Step> steps = new ArrayList<>();
+    SQLiteDatabase db = this.getReadableDatabase();
+    Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_NAME + " WHERE " + COL_SYNCED + " = 0", null);
+
+    if (cursor.moveToFirst()) {
+        do {
+            steps.add(new Step(
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(COL_DATE)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
+                    false,
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_ID))
+            ));
+        } while (cursor.moveToNext());
+    }
+
+    cursor.close();
+    return steps;
+}
+
+	•	Ce que ça fait :
+	•	Récupère toutes les lignes dont synced = 0 (pas encore envoyées au serveur par exemple).
+
+⸻
+
+10. Marquer une entrée comme synchronisée
+
+public void markAsSynced(int id) {
+    SQLiteDatabase db = this.getWritableDatabase();
+    ContentValues values = new ContentValues();
+    values.put(COL_SYNCED, 1);
+    db.update(TABLE_NAME, values, COL_ID + " = ?", new String[]{String.valueOf(id)});
+}
+
+	•	Ce que ça fait :
+	•	Met à jour la colonne synced à 1 pour un id donné → indique que cette ligne est synchronisée.
+
+⸻
+
+11. Récupération de toutes les entrées d’un utilisateur
+
+public List<Step> getStepsForUser(int userId) {
+    List<Step> steps = new ArrayList<>();
+    SQLiteDatabase db = this.getReadableDatabase();
+    Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_NAME + " WHERE " +
+            COL_USER_ID + " = ? ORDER BY " + COL_DATE + " DESC", new String[]{String.valueOf(userId)});
+
+    if (cursor.moveToFirst()) {
+        do {
+            steps.add(new Step(
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(COL_DATE)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
+                    cursor.getInt(cursor.getColumnIndexOrThrow(COL_SYNCED)) == 1,
+                    userId
+            ));
+        } while (cursor.moveToNext());
+    }
+
+    cursor.close();
+    return steps;
+}
+
+	•	Ce que ça fait :
+	•	Retourne toutes les entrées d’un utilisateur donné, triées par date décroissante.
+
+⸻
+
+💡 Remarque
+
+Pour que ce fichier fonctionne, il te faut aussi une classe Step contenant au moins :
+	•	id
+	•	date
+	•	count
+	•	synced
+	•	userId
+
+⸻
