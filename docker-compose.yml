@@ -1,0 +1,9 @@
+services:
+  pfaemail:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./history.db:/app/history.db
+    restart: unless-stopped
